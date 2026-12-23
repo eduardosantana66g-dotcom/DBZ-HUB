@@ -1,0 +1,215 @@
+local P,W,L,RS,U,TS,R=game:GetService("Players"),game:GetService("Workspace"),game:GetService("Lighting"),game:GetService("RunService"),game:GetService("UserInputService"),game:GetService("TeleportService"),game:GetService("ReplicatedStorage")
+local LP=P.LocalPlayer
+local sp,wt,pc,ti,tr,fl,v3,cf,u2,c3=task.spawn,task.wait,pcall,table.insert,table.remove,math.floor,Vector3.new,CFrame.new,UDim2.new,Color3.fromRGB
+local Rf=loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+local function N(t,c,d)Rf:Notify({Title="DKZ HUB",Content=tostring(c or ""),Duration=d or 3})end
+local function CH()return LP.Character end
+local function HRP()local c=CH()return c and c:FindFirstChild("HumanoidRootPart")end
+local function HUM()local c=CH()return c and c:FindFirstChildOfClass("Humanoid")end
+local Win=Rf:CreateWindow({Name="DKZ HUB",LoadingTitle="DKZ HUB",LoadingSubtitle="Monochrome • Baixo Risco",ConfigurationSaving={Enabled=false},KeySystem=false})
+local function B(t,n,cb)t:CreateButton({Name=n,Callback=cb})end
+local function T(t,n,df,cb)t:CreateToggle({Name=n,CurrentValue=df,Callback=cb})end
+local function Sl(t,n,mi,ma,ic,df,sf,cb)t:CreateSlider({Name=n,Range={mi,ma},Increment=ic,Suffix=sf or "",CurrentValue=df,Callback=cb})end
+local function Sec(t,n)t:CreateSection(n)end
+local function Inp(t,n,ph,cb)t:CreateInput({Name=n,PlaceholderText=ph,RemoveTextAfterFocusLost=false,Callback=cb})end
+local T1=Win:CreateTab("Visual",4483362458)
+Sec(T1,"Câmera e Iluminação")
+local Cam=W.CurrentCamera
+local DefFOV=Cam and Cam.FieldOfView or 70
+local FOVv=DefFOV
+RS.Heartbeat:Connect(function()local c=W.CurrentCamera if c and math.abs(c.FieldOfView-FOVv)>0.3 then c.FieldOfView=FOVv end end)
+Sl(T1,"FOV (40–280)",40,280,1,DefFOV,"°",function(v)FOVv=v local c=W.CurrentCamera if c then c.FieldOfView=v end end)
+B(T1,"FOV Máximo (280)",function()FOVv=280 local c=W.CurrentCamera if c then c.FieldOfView=280 end N("Visual","FOV em 280.")end)
+B(T1,"Resetar FOV",function()FOVv=DefFOV local c=W.CurrentCamera if c then c.FieldOfView=DefFOV end N("Visual","FOV resetado.")end)
+local FBS=nil
+T(T1,"Fullbright",false,function(s)
+if s then
+ if not FBS then FBS={Brightness=L.Brightness,ClockTime=L.ClockTime,Ambient=L.Ambient,OutdoorAmbient=L.OutdoorAmbient,FogEnd=L.FogEnd,GlobalShadows=L.GlobalShadows}end
+ L.Brightness=3 L.ClockTime=14 L.Ambient=c3(175,175,175)L.OutdoorAmbient=c3(175,175,175)L.FogEnd=100000 L.GlobalShadows=false
+ N("Visual","Fullbright ativado.")
+elseif FBS then
+ for k,v in pairs(FBS)do pc(function()L[k]=v end)end
+ FBS=nil N("Visual","Iluminação original restaurada.")
+end
+end)
+T(T1,"Sem Sombras",false,function(s)pc(function()L.GlobalShadows=not s end)end)
+local T2=Win:CreateTab("ESP",4483362458)
+Sec(T2,"ESP Jogadores")
+local espPly=false
+local plyData={}
+local function cleanPly(plr)
+local d=plyData[plr]
+if d then
+ if d.hl then pc(function()d.hl:Destroy()end)end
+ if d.bg then pc(function()d.bg:Destroy()end)end
+ plyData[plr]=nil
+end
+end
+local function addPly(plr)
+if plr==LP then return end
+local ch=plr.Character
+local hrp=ch and ch:FindFirstChild("HumanoidRootPart")
+local head=ch and ch:FindFirstChild("Head")
+if not hrp or not head then return end
+if plyData[plr]then cleanPly(plr)end
+local hl=Instance.new("Highlight")
+hl.Name="DKZ_PESP"hl.FillColor=c3(255,255,255)hl.FillTransparency=1 hl.OutlineColor=c3(255,255,255)hl.OutlineTransparency=0 hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop hl.Parent=ch
+local bg=Instance.new("BillboardGui")
+bg.Name="DKZ_PNAME"bg.Size=u2(0,180,0,24)bg.StudsOffset=v3(0,2.6,0)bg.AlwaysOnTop=true bg.Parent=head
+local lb=Instance.new("TextLabel")
+lb.Name="Txt"lb.Size=u2(1,0,1,0)lb.BackgroundTransparency=1 lb.TextColor3=c3(255,255,255)lb.TextStrokeColor3=c3(0,0,0)lb.TextStrokeTransparency=0.2 lb.TextScaled=true lb.Font=Enum.Font.GothamBold lb.Text=plr.DisplayName lb.Parent=bg
+plyData[plr]={hl=hl,bg=bg,lb=lb}
+end
+local function setEsp(s)
+espPly=s==true
+if espPly then
+ for _,plr in ipairs(P:GetPlayers())do addPly(plr)end
+ N("ESP","Jogadores ativado.")
+else
+ for plr,_ in pairs(plyData)do cleanPly(plr)end
+ N("ESP","Jogadores desativado.")
+end
+end
+T(T2,"ESP Jogadores (Real)",false,function(s)setEsp(s)end)
+P.PlayerAdded:Connect(function(plr)
+plr.CharacterAdded:Connect(function()wt(0.4)if espPly then addPly(plr)end end)
+if espPly then wt(0.4)addPly(plr)end
+end)
+P.PlayerRemoving:Connect(cleanPly)
+LP.CharacterAdded:Connect(function()if espPly then for _,plr in ipairs(P:GetPlayers())do wt(0.1)addPly(plr)end end end)
+sp(function()
+while true do
+wt(0.25)
+if espPly then
+ local myH=HRP()
+ for _,plr in ipairs(P:GetPlayers())do
+  if plr~=LP then
+   local ch=plr.Character
+   local hrp=ch and ch:FindFirstChild("HumanoidRootPart")
+   if hrp and not plyData[plr]then addPly(plr)end
+   local d=plyData[plr]
+   if d and d.lb and myH then
+    local dist=(myH.Position-hrp.Position).Magnitude
+    d.lb.Text=plr.DisplayName.." ["..fl(dist).."m]"
+   end
+  end
+ end
+end
+end
+end)
+Sec(T2,"ESP Itens / Caixas")
+local itemOn=false
+local itemHL={}
+local function isItem(o)
+if not o:IsA("BasePart")then return false end
+local n=o.Name:lower()
+return n:find("coin")or n:find("token")or n:find("candy")or n:find("gift")or n:find("event")or n:find("box")or n:find("item")or n:find("fruit")or n:find("chest")or n:find("boss")
+end
+local function clearItems()
+for p,hl in pairs(itemHL)do pc(function()hl:Destroy()end)end
+table.clear(itemHL)
+end
+local function scanItems()
+if not itemOn then return end
+sp(function()
+ local stk={W}
+ local n=0
+ while #stk>0 do
+  local o=tr(stk)
+  if o==W or o:IsA("Folder")then
+   for _,c in ipairs(o:GetChildren())do ti(stk,c)end
+  elseif isItem(o)and not itemHL[o]then
+   local hl=Instance.new("Highlight")
+   hl.Name="DKZ_IHL"hl.FillColor=c3(255,255,255)hl.FillTransparency=0.85 hl.OutlineColor=c3(255,255,255)hl.OutlineTransparency=0 hl.Parent=o
+   itemHL[o]=hl
+  end
+  n+=1
+  if n%200==0 then wt()end
+ end
+end)
+end
+local function setItems(s)
+itemOn=s==true
+if itemOn then scanItems()N("ESP","Itens/Caixas ativado.")else clearItems()N("ESP","Itens/Caixas desativado.")end
+end
+T(T2,"ESP Itens/Caixas",false,function(s)setItems(s)end)
+sp(function()
+while true do
+wt(3)
+if itemOn then scanItems()else clearItems()end
+end
+end)
+local T3=Win:CreateTab("Utilidades",4483362458)
+Sec(T3,"Movimento")
+local spd,jmp=16,50
+local function applyMove()
+local h=HUM()
+if h then h.WalkSpeed=spd h.UseJumpPower=true h.JumpPower=jmp end
+end
+LP.CharacterAdded:Connect(function()wt(1)applyMove()end)
+RS.Heartbeat:Connect(function()
+local h=HUM()
+if h then
+ if h.WalkSpeed~=spd then h.WalkSpeed=spd end
+ if h.UseJumpPower and h.JumpPower~=jmp then h.JumpPower=jmp end
+end
+end)
+Sl(T3,"WalkSpeed",16,250,1,16,"",function(v)spd=v applyMove()end)
+Sl(T3,"JumpPower",50,300,1,50,"",function(v)jmp=v applyMove()end)
+B(T3,"Resetar Movimento",function()spd=16 jmp=50 applyMove()N("Movimento","Resetado (16 / 50).")end)
+local AA=false
+T(T3,"Anti-AFK",false,function(s)AA=s end)
+sp(function()
+while true do
+wt(60)
+if AA then
+ pc(function()local c=W.CurrentCamera if c then c.CFrame=c.CFrame*CFrame.Angles(0,math.rad(1),0)end end)
+end
+end
+end)
+B(T3,"Resetar Personagem",function()local h=HUM()if h then h.Health=0 N("Utilidades","Personagem resetado.")end end)
+B(T3,"Ir para o Spawn",function()
+local c=CH()
+local s=W:FindFirstChildOfClass("SpawnLocation")
+if c and s then c:PivotTo(s.CFrame+v3(0,5,0))N("Mapa","Teleportado para o Spawn.")end
+end)
+Sec(T3,"Letreiro e Chat")
+local hbOn=false
+local hbTxt="DKZ HUB"
+local hbG=nil
+local function updHB()
+local head=CH()and CH():FindFirstChild("Head")
+if not head then return end
+if not hbOn then
+ if hbG then pc(function()hbG:Destroy()end)hbG=nil end
+ return
+end
+if not hbG or hbG.Parent~=head then
+ if hbG then pc(function()hbG:Destroy()end)end
+ hbG=Instance.new("BillboardGui")
+ hbG.Name="DKZ_HB"hbG.Size=u2(0,220,0,60)hbG.StudsOffset=v3(0,3,0)hbG.AlwaysOnTop=true hbG.Parent=head
+ local l=Instance.new("TextLabel")
+ l.Name="Txt"l.Size=u2(1,0,1,0)l.BackgroundTransparency=0.4 l.BackgroundColor3=c3(0,0,0)l.TextColor3=c3(255,255,255)l.TextScaled=true l.Font=Enum.Font.GothamBlack l.Text=hbTxt l.Parent=hbG
+else
+ local l=hbG:FindFirstChild("Txt")
+ if l then l.Text=hbTxt end
+end
+end
+T(T3,"Letreiro na Cabeça",false,function(s)hbOn=s updHB()N("Letreiro",s and "Ativado."or"Desativado.")end)
+Inp(T3,"Texto do Letreiro","DKZ HUB",function(t)hbTxt=(t~=""and t or"DKZ HUB")updHB()end)
+LP.CharacterAdded:Connect(function()wt(0.8)if hbOn then updHB()end end)
+local function chat(m)
+pc(function()
+ local ev=R:FindFirstChild("DefaultChatSystemChatEvents")
+ local s=ev and ev:FindFirstChild("SayMessageRequest")
+ if s then s:FireServer(m,"All")end
+end)
+end
+local msg=""
+Inp(T3,"Mensagem do Chat","Digite...",function(t)msg=t end)
+B(T3,"Enviar no Chat",function()if msg==""then return N("Chat","Digite uma mensagem primeiro.")end chat(msg)N("Chat","Enviado.")end)
+B(T3,"Rejoin",function()N("Servidor","Reconectando...")TS:Teleport(game.PlaceId,LP)end)
+local T4=Win:CreateTab("Config",4483362458)
+Sec(T4,"Informações")
+B(T4,"Sobre o DKZ HUB",function()N("DKZ HUB","Monochrome • Baixo risco • Rayfield UI",5)end)
+N("DKZ HUB","Carregado com sucesso! Pressione RightShift ou toque no ícone.",5)
